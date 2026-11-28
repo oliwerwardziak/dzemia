@@ -1,4 +1,5 @@
 import { ListPlus, Play, Repeat, Square, Star } from 'lucide-react';
+import { getCategoryTheme } from '../data/categoryColors';
 import { SOUND_CATEGORIES, SoundEffect } from '../data/sounds';
 
 interface SoundPadProps {
@@ -42,13 +43,14 @@ export function SoundPad({
   const categoryName = categoryMap.get(sound.category) ?? sound.category;
   const paddedNumber = String(sound.number).padStart(2, '0');
   const effectiveLoop = Boolean(sound.continuous || isLoopActive);
+  const theme = getCategoryTheme(sound.category);
 
   return (
     <article
       className={`group relative flex flex-col justify-between rounded-lg border transition-colors duration-150 ${
         isPlaying
-          ? 'border-amber-500 bg-amber-50/70 dark:border-amber-500/80 dark:bg-amber-950/20'
-          : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#131A26] dark:hover:border-slate-700'
+          ? theme.cardPlaying
+          : `border-slate-200 bg-white dark:border-slate-800 dark:bg-[#131A26] ${theme.cardBorderHover}`
       }`}
     >
       {/* Primary clickable trigger area */}
@@ -61,19 +63,19 @@ export function SoundPad({
             onTrigger(sound, effectiveLoop);
           }
         }}
-        className="flex flex-1 flex-col items-start p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-t-lg"
+        className={`flex flex-1 flex-col items-start p-4 text-left focus-visible:outline-none focus-visible:ring-2 ${theme.ringFocus} rounded-t-lg`}
         aria-label={isPlaying ? `Zatrzymaj ${sound.title}` : `Odtwórz ${sound.title}`}
       >
         <div className="mb-2 flex w-full items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-300">
+            <span className={`font-mono font-semibold tabular-nums ${theme.textAccent}`}>
               {paddedNumber}
             </span>
             <span aria-hidden="true">·</span>
             <span className="truncate">{categoryName}</span>
             <span aria-hidden="true">·</span>
             {sound.continuous ? (
-              <span className="font-medium text-amber-600 dark:text-amber-400 shrink-0">
+              <span className={`font-medium shrink-0 ${theme.textAccent}`}>
                 {isPlaying ? `Gra ${formatElapsed(elapsedSec)}` : 'Gra aż zatrzymasz'}
               </span>
             ) : (
@@ -110,9 +112,9 @@ export function SoundPad({
               onTrigger(sound, effectiveLoop);
             }
           }}
-          className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[32px] px-2.5 py-1 rounded transition-colors ${
+          className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 min-h-[36px] px-3 py-1 rounded-md transition-colors ${
             isPlaying
-              ? 'bg-amber-600 text-white hover:bg-amber-700'
+              ? theme.playBtnPlaying
               : 'bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
           }`}
         >
@@ -136,9 +138,9 @@ export function SoundPad({
               onClick={() => onToggleLoop(sound)}
               title="Odtwarzanie w pętli (gra dopóki nie zatrzymasz)"
               aria-pressed={isLoopActive}
-              className={`inline-flex items-center gap-1 rounded px-2 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded px-2 py-1.5 min-h-[36px] text-xs font-medium transition-colors whitespace-nowrap ${
                 isLoopActive
-                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                  ? theme.loopBtnActive
                   : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -151,11 +153,11 @@ export function SoundPad({
             type="button"
             onClick={() => onAddToCue(sound.id)}
             title="Dodaj do kolejki scenariusza"
-            className="inline-flex items-center gap-1 rounded px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1 rounded px-2 py-1.5 min-h-[36px] text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors whitespace-nowrap"
           >
             <ListPlus className="h-3.5 w-3.5" />
             {inCueCount > 0 && (
-              <span className="font-mono text-[11px] tabular-nums text-amber-600 dark:text-amber-400">
+              <span className={`font-mono text-[11px] font-semibold tabular-nums ${theme.cueBadge}`}>
                 {inCueCount}
               </span>
             )}
@@ -166,9 +168,9 @@ export function SoundPad({
             onClick={() => onToggleFavorite(sound.id)}
             title={isFavorite ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}
             aria-pressed={isFavorite}
-            className={`rounded p-1.5 transition-colors ${
+            className={`rounded p-2 min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors ${
               isFavorite
-                ? 'text-amber-500 hover:bg-amber-500/10'
+                ? 'text-pink-500 hover:bg-pink-500/10'
                 : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -181,10 +183,10 @@ export function SoundPad({
       {isPlaying && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 right-0 h-0.5 overflow-hidden rounded-b-lg bg-amber-500/20"
+          className={`pointer-events-none absolute bottom-0 left-0 right-0 h-1 overflow-hidden rounded-b-lg ${theme.progressTrack}`}
         >
           <div
-            className="h-full w-full origin-left bg-amber-500 transition-transform duration-100 ease-linear"
+            className={`h-full w-full origin-left ${theme.progressBar} transition-transform duration-100 ease-linear`}
             style={{ transform: `scaleX(${effectiveLoop ? 1 : Math.min(1, Math.max(0.05, progress))})` }}
           />
         </div>

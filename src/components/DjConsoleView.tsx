@@ -1,5 +1,5 @@
 import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Music, Pause, Play, RotateCcw, Upload } from 'lucide-react';
+import { Disc3, Music, Pause, Play, RotateCcw, Upload } from 'lucide-react';
 import {
   DeckId,
   DjInstrument,
@@ -7,6 +7,7 @@ import {
   audioEngine,
 } from '../audio/audioEngine';
 import { SOUND_EFFECTS, SoundEffect } from '../data/sounds';
+import { DjJogWheel } from './DjJogWheel';
 
 interface DeckUiState {
   selectedTrackId: string;
@@ -50,31 +51,99 @@ const PIANO_KEYS: PianoKey[] = [
   { note: 'F5', freq: 698.46, isBlack: false, keyHint: "'", keyCode: 'Quote', whiteIndex: 10 },
 ];
 
-const INSTRUMENTS: Array<{ id: DjInstrument; label: string }> = [
-  { id: 'bells', label: 'Dzwonki / Pozytywka' },
-  { id: 'harp', label: 'Harfa' },
-  { id: 'organ', label: 'Organy kościelne' },
-  { id: 'flute', label: 'Flet pasterski' },
-  { id: 'brass', label: 'Trąbka / Fanfara' },
-  { id: 'strings', label: 'Smyczki / Chór' },
+const INSTRUMENTS: Array<{ id: DjInstrument; label: string; activeClass: string }> = [
+  { id: 'bells', label: 'Dzwonki / Pozytywka', activeClass: 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white' },
+  { id: 'harp', label: 'Harfa', activeClass: 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white' },
+  { id: 'organ', label: 'Organy kościelne', activeClass: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white' },
+  { id: 'flute', label: 'Flet pasterski', activeClass: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white' },
+  { id: 'brass', label: 'Trąbka / Fanfara', activeClass: 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white' },
+  { id: 'strings', label: 'Smyczki / Chór', activeClass: 'bg-gradient-to-r from-rose-500 to-pink-600 text-white' },
 ];
 
-const DRUM_PADS: Array<{ id: DjPercussionId; label: string; keyHint: string; keyCode: string }> = [
-  { id: 'kick', label: 'Kocioł / Bęben', keyHint: '1', keyCode: 'Digit1' },
-  { id: 'snare', label: 'Werbel', keyHint: '2', keyCode: 'Digit2' },
-  { id: 'hihat', label: 'Talerz', keyHint: '3', keyCode: 'Digit3' },
-  { id: 'sleigh', label: 'Janczary (sanie)', keyHint: '4', keyCode: 'Digit4' },
-  { id: 'clap', label: 'Klaśnięcie', keyHint: '5', keyCode: 'Digit5' },
-  { id: 'triangle', label: 'Trójkąt', keyHint: '6', keyCode: 'Digit6' },
-  { id: 'gong', label: 'Gong', keyHint: '7', keyCode: 'Digit7' },
-  { id: 'fanfare_hit', label: 'Akord Fanfary', keyHint: '8', keyCode: 'Digit8' },
+const DRUM_PADS: Array<{
+  id: DjPercussionId;
+  label: string;
+  keyHint: string;
+  keyCode: string;
+  idleClass: string;
+  hitClass: string;
+}> = [
+  {
+    id: 'kick',
+    label: 'Kocioł / Bęben',
+    keyHint: '1',
+    keyCode: 'Digit1',
+    idleClass: 'border-rose-300/70 dark:border-rose-500/40 bg-rose-50/70 dark:bg-rose-950/25 text-rose-900 dark:text-rose-200 hover:border-rose-500',
+    hitClass: 'scale-[0.96] border-rose-400 bg-rose-600 text-white shadow-md shadow-rose-500/30',
+  },
+  {
+    id: 'snare',
+    label: 'Werbel',
+    keyHint: '2',
+    keyCode: 'Digit2',
+    idleClass: 'border-cyan-300/70 dark:border-cyan-500/40 bg-cyan-50/70 dark:bg-cyan-950/25 text-cyan-900 dark:text-cyan-200 hover:border-cyan-500',
+    hitClass: 'scale-[0.96] border-cyan-400 bg-cyan-600 text-white shadow-md shadow-cyan-500/30',
+  },
+  {
+    id: 'hihat',
+    label: 'Talerz',
+    keyHint: '3',
+    keyCode: 'Digit3',
+    idleClass: 'border-violet-300/70 dark:border-violet-500/40 bg-violet-50/70 dark:bg-violet-950/25 text-violet-900 dark:text-violet-200 hover:border-violet-500',
+    hitClass: 'scale-[0.96] border-violet-400 bg-violet-600 text-white shadow-md shadow-violet-500/30',
+  },
+  {
+    id: 'sleigh',
+    label: 'Janczary (sanie)',
+    keyHint: '4',
+    keyCode: 'Digit4',
+    idleClass: 'border-emerald-300/70 dark:border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-900 dark:text-emerald-200 hover:border-emerald-500',
+    hitClass: 'scale-[0.96] border-emerald-400 bg-emerald-600 text-white shadow-md shadow-emerald-500/30',
+  },
+  {
+    id: 'clap',
+    label: 'Klaśnięcie',
+    keyHint: '5',
+    keyCode: 'Digit5',
+    idleClass: 'border-fuchsia-300/70 dark:border-fuchsia-500/40 bg-fuchsia-50/70 dark:bg-fuchsia-950/25 text-fuchsia-900 dark:text-fuchsia-200 hover:border-fuchsia-500',
+    hitClass: 'scale-[0.96] border-fuchsia-400 bg-fuchsia-600 text-white shadow-md shadow-fuchsia-500/30',
+  },
+  {
+    id: 'triangle',
+    label: 'Trójkąt',
+    keyHint: '6',
+    keyCode: 'Digit6',
+    idleClass: 'border-sky-300/70 dark:border-sky-500/40 bg-sky-50/70 dark:bg-sky-950/25 text-sky-900 dark:text-sky-200 hover:border-sky-500',
+    hitClass: 'scale-[0.96] border-sky-400 bg-sky-500 text-white shadow-md shadow-sky-500/30',
+  },
+  {
+    id: 'gong',
+    label: 'Gong',
+    keyHint: '7',
+    keyCode: 'Digit7',
+    idleClass: 'border-indigo-300/70 dark:border-indigo-500/40 bg-indigo-50/70 dark:bg-indigo-950/25 text-indigo-900 dark:text-indigo-200 hover:border-indigo-500',
+    hitClass: 'scale-[0.96] border-indigo-400 bg-indigo-600 text-white shadow-md shadow-indigo-500/30',
+  },
+  {
+    id: 'fanfare_hit',
+    label: 'Akord Fanfary',
+    keyHint: '8',
+    keyCode: 'Digit8',
+    idleClass: 'border-pink-300/70 dark:border-pink-500/40 bg-pink-50/70 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200 hover:border-pink-500',
+    hitClass: 'scale-[0.96] border-pink-400 bg-pink-600 text-white shadow-md shadow-pink-500/30',
+  },
 ];
 
-const SEQUENCER_LANES: Array<{ id: DjPercussionId; label: string }> = [
-  { id: 'kick', label: 'Kocioł' },
-  { id: 'snare', label: 'Werbel' },
-  { id: 'sleigh', label: 'Janczary' },
-  { id: 'hihat', label: 'Talerz' },
+const SEQUENCER_LANES: Array<{
+  id: DjPercussionId;
+  label: string;
+  activeClass: string;
+  cursorClass: string;
+}> = [
+  { id: 'kick', label: 'Kocioł', activeClass: 'border-rose-600 bg-rose-500/85', cursorClass: 'border-rose-300 bg-rose-500' },
+  { id: 'snare', label: 'Werbel', activeClass: 'border-cyan-600 bg-cyan-500/85', cursorClass: 'border-cyan-300 bg-cyan-500' },
+  { id: 'sleigh', label: 'Janczary', activeClass: 'border-emerald-600 bg-emerald-500/85', cursorClass: 'border-emerald-300 bg-emerald-500' },
+  { id: 'hihat', label: 'Talerz', activeClass: 'border-violet-600 bg-violet-500/85', cursorClass: 'border-violet-300 bg-violet-500' },
 ];
 
 const DEFAULT_PATTERN: Record<DjPercussionId, boolean[]> = {
@@ -144,7 +213,6 @@ export function DjConsoleView() {
     [continuousTracks]
   );
 
-  // Stop decks & live notes when leaving DJ console? Actually let's keep decks cleanly synced on unmount
   useEffect(() => {
     return () => {
       audioEngine.stopDeck('A');
@@ -159,7 +227,7 @@ export function DjConsoleView() {
   // Sequencer clock
   useEffect(() => {
     if (!beatPlaying) return;
-    const stepMs = (60 / bpm / 2) * 1000; // eighth-note groove
+    const stepMs = (60 / bpm / 2) * 1000;
     let step = 0;
 
     const tick = () => {
@@ -382,6 +450,12 @@ export function DjConsoleView() {
     });
   };
 
+  const getDeckTrackLabel = (deckId: DeckId) => {
+    const d = decks[deckId];
+    if (d.customFileName) return d.customFileName;
+    return trackById.get(d.selectedTrackId)?.title ?? 'Podkład muzyczny';
+  };
+
   const whiteKeys = PIANO_KEYS.filter((k) => !k.isBlack);
   const blackKeys = PIANO_KEYS.filter((k) => k.isBlack);
 
@@ -392,7 +466,7 @@ export function DjConsoleView() {
           Konsola DJ — Miksuj i graj muzykę na żywo
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Łącz dwa podkłady lub własne pliki MP3/WAV płynnym suwakiem Crossfader, ustawiaj barwę EQ i graj własne melodie na klawiszach oraz perkusji.
+          Łącz dwa podkłady lub własne pliki MP3/WAV płynnym suwakiem Crossfader, ustawiaj barwę EQ, graj melodie na klawiszach i kręć dwoma kołami Jog na dole ekranu.
         </p>
       </div>
 
@@ -400,18 +474,28 @@ export function DjConsoleView() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {(['A', 'B'] as DeckId[]).map((deckId) => {
           const d = decks[deckId];
+          const isDeckA = deckId === 'A';
+          const playingBorder = isDeckA
+            ? 'border-cyan-500 bg-cyan-50/40 dark:border-cyan-500/70 dark:bg-[#0D1A26]'
+            : 'border-fuchsia-500 bg-fuchsia-50/40 dark:border-fuchsia-500/70 dark:bg-[#1B1224]';
+          const accentRange = isDeckA ? 'accent-cyan-500' : 'accent-fuchsia-500';
+          const focusBorder = isDeckA ? 'focus:border-cyan-500' : 'focus:border-fuchsia-500';
+          const playBtn = isDeckA
+            ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700'
+            : 'bg-gradient-to-r from-fuchsia-500 to-rose-600 text-white hover:from-fuchsia-600 hover:to-rose-700';
+
           return (
             <div
               key={deckId}
               className={`rounded-lg border p-4 sm:p-5 space-y-4 transition-colors ${
                 d.isPlaying
-                  ? 'border-amber-500 bg-amber-50/40 dark:border-amber-500/70 dark:bg-[#151D2B]'
+                  ? playingBorder
                   : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-[#131A26]'
               }`}
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Music className="h-4 w-4 text-amber-500" />
+                  <Music className={`h-4 w-4 ${isDeckA ? 'text-cyan-500' : 'text-fuchsia-500'}`} />
                   <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Odtwarzacz {deckId}
                   </h2>
@@ -424,7 +508,7 @@ export function DjConsoleView() {
                   type="button"
                   onClick={() => resetDeckEq(deckId)}
                   title="Resetuj korektor i tempo"
-                  className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  className="inline-flex items-center gap-1 rounded px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
@@ -441,7 +525,7 @@ export function DjConsoleView() {
                     }
                   }}
                   aria-label={`Wybierz ścieżkę dla Odtwarzacza ${deckId}`}
-                  className="flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-amber-500 focus:outline-none"
+                  className={`flex-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 ${focusBorder} focus:outline-none`}
                 >
                   {d.customFileName && (
                     <option value="__custom__">Plik: {d.customFileName}</option>
@@ -453,7 +537,7 @@ export function DjConsoleView() {
                   ))}
                 </select>
 
-                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0">
+                <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] px-3 py-2.5 min-h-[42px] text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0">
                   <Upload className="h-3.5 w-3.5" />
                   <span>Własny plik MP3/WAV</span>
                   <input
@@ -470,9 +554,9 @@ export function DjConsoleView() {
                 <button
                   type="button"
                   onClick={() => toggleDeckPlay(deckId)}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 min-h-[44px] text-xs font-semibold whitespace-nowrap transition-all ${
                     d.isPlaying
-                      ? 'bg-amber-600 text-white hover:bg-amber-700'
+                      ? playBtn
                       : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white'
                   }`}
                 >
@@ -500,7 +584,7 @@ export function DjConsoleView() {
                     max={100}
                     value={d.volume}
                     onChange={(e) => updateDeckVolume(deckId, Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
+                    className={`w-full ${accentRange} cursor-pointer`}
                   />
                 </div>
 
@@ -516,7 +600,7 @@ export function DjConsoleView() {
                     step={0.01}
                     value={d.tempo}
                     onChange={(e) => updateDeckTempo(deckId, Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
+                    className={`w-full ${accentRange} cursor-pointer`}
                   />
                 </div>
               </div>
@@ -534,7 +618,7 @@ export function DjConsoleView() {
                     max={12}
                     value={d.eqLow}
                     onChange={(e) => updateDeckEq(deckId, 'low', Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
+                    className={`w-full ${accentRange} cursor-pointer`}
                   />
                 </div>
                 <div>
@@ -548,7 +632,7 @@ export function DjConsoleView() {
                     max={12}
                     value={d.eqMid}
                     onChange={(e) => updateDeckEq(deckId, 'mid', Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
+                    className={`w-full ${accentRange} cursor-pointer`}
                   />
                 </div>
                 <div>
@@ -562,7 +646,7 @@ export function DjConsoleView() {
                     max={12}
                     value={d.eqHigh}
                     onChange={(e) => updateDeckEq(deckId, 'high', Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
+                    className={`w-full ${accentRange} cursor-pointer`}
                   />
                 </div>
               </div>
@@ -571,48 +655,12 @@ export function DjConsoleView() {
         })}
       </div>
 
-      {/* Master Crossfader A <-> B */}
-      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A26] p-4 space-y-2.5">
-        <div className="flex items-center justify-between text-xs">
-          <button
-            type="button"
-            onClick={() => handleCrossfader(-100)}
-            className="font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-600"
-          >
-            Tylko Deck A
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCrossfader(0)}
-            className="font-mono tabular-nums font-semibold text-amber-600 dark:text-amber-400 hover:underline"
-          >
-            Crossfader ({crossfader === 0 ? '50 / 50' : crossfader < 0 ? `A ${Math.abs(crossfader)}%` : `B ${crossfader}%`})
-          </button>
-          <button
-            type="button"
-            onClick={() => handleCrossfader(100)}
-            className="font-semibold text-slate-700 dark:text-slate-300 hover:text-amber-600"
-          >
-            Tylko Deck B
-          </button>
-        </div>
-        <input
-          type="range"
-          min={-100}
-          max={100}
-          value={crossfader}
-          onChange={(e) => handleCrossfader(Number(e.target.value))}
-          aria-label="Crossfader między odtwarzaczem A i B"
-          className="w-full accent-amber-500 cursor-pointer"
-        />
-      </div>
-
       {/* Live Playable Piano Keyboard */}
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A26] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              Klawisze na żywo (graj myszką lub klawiaturą A–L, W–P)
+              Klawisze na żywo (dotyk, myszka lub klawiatura A–L, W–P)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Wybierz brzmienie i zagraj własną melodię kolędy lub akompaniament podczas przedstawienia.
@@ -625,9 +673,9 @@ export function DjConsoleView() {
                 key={inst.id}
                 type="button"
                 onClick={() => setInstrument(inst.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`rounded-md px-3 py-2 min-h-[38px] text-xs font-medium whitespace-nowrap transition-all ${
                   instrument === inst.id
-                    ? 'bg-amber-600 text-white'
+                    ? inst.activeClass
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
@@ -639,9 +687,17 @@ export function DjConsoleView() {
 
         {/* Interactive Piano Keys */}
         <div className="relative overflow-x-auto pb-1 select-none">
-          <div className="relative flex h-40 min-w-[620px] rounded-md border border-slate-300 dark:border-slate-700 overflow-hidden bg-slate-200 dark:bg-slate-900">
-            {whiteKeys.map((k) => {
+          <div className="relative flex h-44 min-w-[620px] rounded-md border border-slate-300 dark:border-slate-700 overflow-hidden bg-slate-200 dark:bg-slate-900 touch-none">
+            {whiteKeys.map((k, idx) => {
               const isDown = pressedNotes.has(k.note);
+              const downColors = [
+                'bg-cyan-400 text-slate-950',
+                'bg-sky-400 text-slate-950',
+                'bg-violet-400 text-white',
+                'bg-fuchsia-400 text-white',
+                'bg-pink-400 text-white',
+                'bg-emerald-400 text-slate-950',
+              ];
               return (
                 <button
                   key={k.note}
@@ -652,8 +708,8 @@ export function DjConsoleView() {
                   onPointerCancel={() => handleNoteUp(k)}
                   className={`relative flex-1 flex flex-col items-center justify-end pb-2.5 border-r last:border-r-0 border-slate-300 dark:border-slate-700 transition-colors ${
                     isDown
-                      ? 'bg-amber-300 dark:bg-amber-600 text-slate-950 dark:text-white'
-                      : 'bg-white hover:bg-slate-50 dark:bg-slate-100 dark:hover:bg-amber-50 text-slate-700'
+                      ? downColors[idx % downColors.length]
+                      : 'bg-white hover:bg-slate-50 dark:bg-slate-100 dark:hover:bg-cyan-50 text-slate-700'
                   }`}
                 >
                   <span className="font-mono text-[11px] font-semibold">{k.note}</span>
@@ -678,9 +734,9 @@ export function DjConsoleView() {
                   onPointerLeave={() => handleNoteUp(k)}
                   onPointerCancel={() => handleNoteUp(k)}
                   style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                  className={`absolute top-0 z-10 h-24 rounded-b-md border border-slate-900 flex flex-col items-center justify-end pb-2 transition-colors ${
+                  className={`absolute top-0 z-10 h-26 rounded-b-md border border-slate-900 flex flex-col items-center justify-end pb-2 transition-colors ${
                     isDown
-                      ? 'bg-amber-500 text-white'
+                      ? 'bg-gradient-to-b from-fuchsia-500 to-violet-600 text-white'
                       : 'bg-slate-900 hover:bg-slate-800 text-slate-300'
                   }`}
                 >
@@ -698,7 +754,7 @@ export function DjConsoleView() {
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A26] p-4 sm:p-5 space-y-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              Pady rytmiczne na żywo (mysz lub klawisze 1–8)
+              Pady rytmiczne na żywo (dotyk lub klawisze 1–8)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Uderzaj ręcznie podczas wejść postaci lub akompaniamentu.
@@ -712,15 +768,13 @@ export function DjConsoleView() {
                   key={pad.id}
                   type="button"
                   onPointerDown={() => triggerPad(pad.id)}
-                  className={`relative min-h-[64px] rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-75 ${
-                    isHit
-                      ? 'scale-[0.97] border-amber-400 bg-amber-600 text-white shadow-sm'
-                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] text-slate-800 dark:text-slate-200 hover:border-amber-500/60'
+                  className={`relative min-h-[68px] rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-75 touch-none ${
+                    isHit ? pad.hitClass : pad.idleClass
                   }`}
                 >
                   <span
                     className={`absolute top-1.5 right-2 font-mono text-[10px] ${
-                      isHit ? 'text-amber-100' : 'text-slate-400 dark:text-slate-500'
+                      isHit ? 'text-white/90' : 'opacity-65'
                     }`}
                   >
                     {pad.keyHint}
@@ -756,15 +810,15 @@ export function DjConsoleView() {
                   value={bpm}
                   onChange={(e) => setBpm(Number(e.target.value))}
                   aria-label="Tempo automatu rytmicznego"
-                  className="w-20 accent-amber-500 cursor-pointer"
+                  className="w-20 accent-violet-500 cursor-pointer"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setBeatPlaying((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 min-h-[40px] text-xs font-semibold whitespace-nowrap transition-all ${
                   beatPlaying
-                    ? 'bg-amber-600 text-white hover:bg-amber-700'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white hover:from-emerald-600 hover:to-teal-700'
                     : 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900'
                 }`}
               >
@@ -799,11 +853,11 @@ export function DjConsoleView() {
                         type="button"
                         onClick={() => toggleStep(lane.id, stepIdx)}
                         aria-label={`${lane.label} krok ${stepIdx + 1}`}
-                        className={`h-8 rounded border transition-colors ${
+                        className={`h-9 rounded border transition-colors ${
                           active
                             ? isCursor
-                              ? 'border-amber-400 bg-amber-500'
-                              : 'border-amber-600 bg-amber-600/80'
+                              ? lane.cursorClass
+                              : lane.activeClass
                             : isCursor
                               ? 'border-slate-400 bg-slate-200 dark:border-slate-500 dark:bg-slate-700'
                               : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#0B0F17] hover:border-slate-400'
@@ -814,6 +868,85 @@ export function DjConsoleView() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Tablet DJ Deck: 2 Interactive Jog Wheels + Crossfader */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A26] p-4 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Disc3 className="h-5 w-5 text-cyan-500" />
+            <div>
+              <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-slate-100">
+                Stół DJ na tablet — 2 koła Jog i Crossfader
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Kręć palcem po talerzach, aby skreczować i regulować płynnie przejście między Deck A i Deck B.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* 2 Side-by-Side Jog Wheels */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <DjJogWheel
+            deckId="A"
+            trackLabel={getDeckTrackLabel('A')}
+            isPlaying={decks.A.isPlaying}
+            tempo={decks.A.tempo}
+            onTogglePlay={() => toggleDeckPlay('A')}
+            onChangeTempo={(t) => updateDeckTempo('A', t)}
+          />
+          <DjJogWheel
+            deckId="B"
+            trackLabel={getDeckTrackLabel('B')}
+            isPlaying={decks.B.isPlaying}
+            tempo={decks.B.tempo}
+            onTogglePlay={() => toggleDeckPlay('B')}
+            onChangeTempo={(t) => updateDeckTempo('B', t)}
+          />
+        </div>
+
+        {/* Tablet Crossfader A <-> B */}
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B0F17] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => handleCrossfader(-100)}
+              className="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 min-h-[40px] font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition-colors whitespace-nowrap"
+            >
+              Tylko Deck A
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCrossfader(0)}
+              className="rounded-md px-3 py-2 min-h-[40px] font-mono tabular-nums font-semibold bg-gradient-to-r from-cyan-500 via-violet-500 to-fuchsia-500 bg-clip-text text-transparent hover:opacity-80"
+            >
+              Crossfader ({crossfader === 0 ? '50 / 50' : crossfader < 0 ? `A ${Math.abs(crossfader)}%` : `B ${crossfader}%`})
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCrossfader(100)}
+              className="rounded-md border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-2 min-h-[40px] font-semibold text-fuchsia-700 dark:text-fuchsia-300 hover:bg-fuchsia-500/20 transition-colors whitespace-nowrap"
+            >
+              Tylko Deck B
+            </button>
+          </div>
+          <div className="relative flex items-center py-1">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 h-2 rounded-full bg-gradient-to-r from-cyan-500 via-violet-500 to-fuchsia-500 opacity-35"
+            />
+            <input
+              type="range"
+              min={-100}
+              max={100}
+              value={crossfader}
+              onChange={(e) => handleCrossfader(Number(e.target.value))}
+              aria-label="Crossfader między odtwarzaczem A i B"
+              className="relative z-10 w-full h-8 accent-violet-500 cursor-pointer bg-transparent"
+            />
           </div>
         </div>
       </div>

@@ -46,8 +46,14 @@ export function AudioVisualizer({ isPlaying }: AudioVisualizerProps) {
       const dataArray = new Uint8Array(bufferLength);
       analyser.getByteTimeDomainData(dataArray);
 
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#f59e0b';
+      const gradient = ctx.createLinearGradient(0, 0, width, 0);
+      gradient.addColorStop(0, '#06b6d4');
+      gradient.addColorStop(0.35, '#8b5cf6');
+      gradient.addColorStop(0.7, '#ec4899');
+      gradient.addColorStop(1, '#10b981');
+
+      ctx.lineWidth = 2.25;
+      ctx.strokeStyle = gradient;
       ctx.beginPath();
 
       const sliceWidth = width / bufferLength;

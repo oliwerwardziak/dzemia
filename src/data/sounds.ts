@@ -1,5 +1,6 @@
 export type SoundCategoryId =
   | 'all'
+  | 'nowoczesne'
   | 'wejscia'
   | 'muzyka'
   | 'niebo'
@@ -31,6 +32,12 @@ export interface SoundEffect {
 }
 
 export const SOUND_CATEGORIES: SoundCategory[] = [
+  {
+    id: 'nowoczesne',
+    label: 'Telefon, Gry i Nowoczesne (ze scenariusza)',
+    shortLabel: 'Telefon i Gry',
+    description: 'Dzwonki smartfona, pisanie wiadomości, powiadomienia Librus, rysowanie kółka i krzyżyka na kartce, Royal Taxi oraz gniotek.',
+  },
   {
     id: 'wejscia',
     label: 'Wejścia postaci na scenę',
@@ -534,9 +541,9 @@ export const SOUND_EFFECTS: SoundEffect[] = [
     number: 43,
     title: 'Skrzypienie ciężkich wrót stajenki',
     category: 'podroz',
-    durationSec: 2.5,
+    durationSec: 2.6,
     loopable: false,
-    stageCue: 'Powolne otwieranie starych drewnianych wrót szopki.',
+    stageCue: 'Realistyczne, ciężkie skrzypienie starych drewnianych wrót na zardzewiałych zawiasach.',
     synthId: 'barn_door_creak',
   },
   {
@@ -584,11 +591,11 @@ export const SOUND_EFFECTS: SoundEffect[] = [
   {
     id: 'baby-cry',
     number: 48,
-    title: 'Płacz małego Dzieciątka',
+    title: 'Płacz małego Jezuska (Dzieciątka)',
     category: 'narodziny',
-    durationSec: 2.5,
+    durationSec: 3.5,
     loopable: false,
-    stageCue: 'Pierwsze kwilenie nowo narodzonego Jezusa w żłóbku.',
+    stageCue: 'Naturalny płacz i kwilenie nowo narodzonego Jezuska w żłóbku.',
     shortcut: '9',
     synthId: 'baby_cry',
   },
@@ -682,7 +689,7 @@ export const SOUND_EFFECTS: SoundEffect[] = [
     category: 'teatr',
     durationSec: 4.6,
     loopable: false,
-    stageCue: 'Oklaski widowni na finał przedstawienia.',
+    stageCue: 'Realistyczne, żywe klaskanie i owacje widowni na finał przedstawienia.',
     synthId: 'audience_applause',
   },
   {
@@ -715,24 +722,345 @@ export const SOUND_EFFECTS: SoundEffect[] = [
     stageCue: 'Krótka puenta po zabawnej kwestii na scenie.',
     synthId: 'tada_punchline',
   },
+
+  // IX. Telefon, Gry i Efekty ze Scenariusza (61-70)
+  {
+    id: 'phone-ringtone',
+    number: 61,
+    title: 'Głośny dzwonek smartfona (Król Jan)',
+    category: 'nowoczesne',
+    durationSec: 3.2,
+    loopable: true,
+    stageCue: 'Nowoczesny, głośny dzwonek telefonu Króla Jana w Akcie III.',
+    synthId: 'phone_ringtone',
+  },
+  {
+    id: 'phone-dial',
+    number: 62,
+    title: 'Wybieranie numeru i dzwonienie do Szefa',
+    category: 'nowoczesne',
+    durationSec: 3.0,
+    loopable: false,
+    stageCue: 'Stukanie cyfr na ekranie i sygnał połączenia, gdy Anioł dzwoni do Szefa.',
+    synthId: 'phone_dial',
+  },
+  {
+    id: 'phone-typing',
+    number: 63,
+    title: 'Klikanie na smartfonie i wysłanie wiadomości',
+    category: 'nowoczesne',
+    durationSec: 2.4,
+    loopable: false,
+    stageCue: 'Józef sprawdza hotele w aplikacjach lub zamawia Royal Taxi na telefonie.',
+    synthId: 'phone_typing',
+  },
+  {
+    id: 'phone-notification',
+    number: 64,
+    title: 'Pimkanie powiadomień (SMS / Librus)',
+    category: 'nowoczesne',
+    durationSec: 1.6,
+    loopable: false,
+    stageCue: 'Wyraźne „pim-pim!” przy wysłaniu wiadomości do wszystkich i powiadomieniu na Librusa.',
+    synthId: 'phone_notification',
+  },
+  {
+    id: 'game-blips',
+    number: 65,
+    title: 'Rysowanie na kartce (Kółko i krzyżyk)',
+    category: 'nowoczesne',
+    durationSec: 2.7,
+    loopable: true,
+    stageCue: 'Dźwięk rysowania kółek i krzyżyków ołówkiem lub długopisem na kartce podczas partii Anioła z Diabłem.',
+    synthId: 'game_blips',
+  },
+  {
+    id: 'game-win',
+    number: 66,
+    title: 'Wygrana w kółko i krzyżyk (Przekreślenie linii)',
+    category: 'nowoczesne',
+    durationSec: 1.9,
+    loopable: false,
+    stageCue: 'Pewne przekreślenie zwycięskiej linii na kartce i radosny finał po okrzyku Anioła: Wygrałem!',
+    synthId: 'game_win',
+  },
+  {
+    id: 'game-fail',
+    number: 67,
+    title: 'Oszustwo w grze / Bazgranie na kartce (Diabeł)',
+    category: 'nowoczesne',
+    durationSec: 1.9,
+    loopable: false,
+    stageCue: 'Nerwowe bazgranie na kartce i komiczna wpadka, gdy Narrator przyłapuje Diabła na oszukiwaniu.',
+    synthId: 'game_fail',
+  },
+  {
+    id: 'car-arrival',
+    number: 68,
+    title: 'Zajeżdżające Royal Taxi (auto i klakson)',
+    category: 'nowoczesne',
+    durationSec: 3.2,
+    loopable: false,
+    stageCue: 'Dźwięk podjeżdżającego samochodu i krótkie „pip-pip!” na wejście Króla Jana.',
+    synthId: 'car_arrival',
+  },
+  {
+    id: 'squishy-squeak',
+    number: 69,
+    title: 'Pisk gniotka z wazeliną (zabawka)',
+    category: 'nowoczesne',
+    durationSec: 1.5,
+    loopable: false,
+    stageCue: 'Wyraźny gumowy pisk i mokre mlasknięcie gniotka z wazeliną, gdy Jezus kiwa głową po zabawkę.',
+    synthId: 'squishy_squeak',
+  },
+  {
+    id: 'carol-gore-gwiazda',
+    number: 70,
+    title: 'Finał: „Gore gwiazda Jezusowi”',
+    category: 'narodziny',
+    durationSec: 5.2,
+    loopable: true,
+    stageCue: 'Skoczna melodia finałowej kolędy śpiewanej wspólnie przez wszystkich aktorów.',
+    synthId: 'carol_gore_gwiazda',
+  },
+  {
+    id: 'music-transition-gentle',
+    number: 71,
+    title: 'Spokojna pozytywka i harfa na zmianę sceny (ciągła)',
+    category: 'muzyka',
+    durationSec: 8.0,
+    loopable: true,
+    continuous: true,
+    stageCue: 'Ciepła harfa i delikatna pozytywka w tle na spokojną zmianę dekoracji lub przed startem.',
+    synthId: 'music_transition_gentle',
+  },
+  {
+    id: 'music-transition-cheerful',
+    number: 72,
+    title: 'Skoczna melodia na przestawianie dekoracji (ciągła)',
+    category: 'muzyka',
+    durationSec: 8.0,
+    loopable: true,
+    continuous: true,
+    stageCue: 'Lekki, wesoły podkład na fujarce i szarpanych strunach na szybką zmianę sceny (np. po Akcie I lub III).',
+    synthId: 'music_transition_cheerful',
+  },
+  {
+    id: 'carol-przybiezeli',
+    number: 73,
+    title: 'Motyw „Przybieżeli do Betlejem” (skoczna kolęda)',
+    category: 'narodziny',
+    durationSec: 6.4,
+    loopable: true,
+    continuous: true,
+    stageCue: 'Radosna melodia kolędy dla Pasterzy i na żywą zmianę sceny przed Aktem IV.',
+    synthId: 'carol_przybiezeli',
+  },
 ];
 
-export const DEFAULT_CUE_IDS: string[] = [
-  'theatre-gongs',
-  'curtain-open',
-  'music-pastoral-continuous',
-  'entrance-mary-joseph',
-  'door-knock',
-  'door-slam',
-  'baby-cry',
-  'star-appear',
-  'entrance-angel',
-  'entrance-shepherds',
-  'entrance-devil',
-  'entrance-herod',
-  'entrance-death',
-  'entrance-kings',
-  'midnight-bell',
-  'music-finale-continuous',
-  'audience-applause',
+export interface CuePlaylistItem {
+  soundId: string;
+  sceneLabel?: string;
+  scriptHint?: string;
+}
+
+export const SCRIPT_CUE_PLAYLIST: CuePlaylistItem[] = [
+  {
+    soundId: 'music-transition-gentle',
+    sceneLabel: 'Przed startem · Wejście widowni',
+    scriptHint: 'Delikatne tło harfy i pozytywki przed rozpoczęciem jasełek, gdy goście zajmują miejsca.',
+  },
+  {
+    soundId: 'theatre-gongs',
+    sceneLabel: 'Start · Wiersz na start',
+    scriptHint: 'Wyciszenie widowni przed wyjściem Narratora 1.',
+  },
+  {
+    soundId: 'curtain-open',
+    sceneLabel: 'Start · Otwarcie sceny',
+    scriptHint: 'Półmrok na scenie — przy stoliku siedzą Anioł i Diabeł.',
+  },
+  {
+    soundId: 'music-dark-continuous',
+    sceneLabel: 'Akt I · Półmrok i napięcie (podkład w tle)',
+    scriptHint: 'Cicha, tajemnicza muzyka w tle podczas rozmowy Anioła z Diabłem przy stoliku.',
+  },
+  {
+    soundId: 'entrance-devil',
+    sceneLabel: 'Akt I · Rozgrywka o Betlejem',
+    scriptHint: 'Diabeł nerwowo bębni palcami i namawia Anioła do układu.',
+  },
+  {
+    soundId: 'phone-dial',
+    sceneLabel: 'Akt I · Telefon do Szefa',
+    scriptHint: 'Anioł wyciąga telefon, dzwoni do Szefa i dostaje zgodę Góry.',
+  },
+  {
+    soundId: 'game-blips',
+    sceneLabel: 'Akt I · Gra w kółko i krzyżyk na kartce',
+    scriptHint: 'Dźwięk rysowania kółek i krzyżyków na kartce — Diabeł zasłania planszę i oszukuje.',
+  },
+  {
+    soundId: 'game-fail',
+    sceneLabel: 'Akt I · Przyłapanie Diabła',
+    scriptHint: 'Narrator: „Wszystko widziałem. Oszukiwałeś!!!”',
+  },
+  {
+    soundId: 'game-win',
+    sceneLabel: 'Akt I · Wygrana Anioła',
+    scriptHint: 'Anioł przekreśla linię na kartce: „Kółko i krzyżyk! Wygrałem! Wracaj do Piekieł!”',
+  },
+  {
+    soundId: 'entrance-angel',
+    sceneLabel: 'Akt I · Zwycięstwo Anioła',
+    scriptHint: 'Diabeł ucieka, a Anioł zwraca się do publiczności: „Bezpieczeństwo Narodzonego zapewnione!”',
+  },
+  {
+    soundId: 'music-interlude-continuous',
+    sceneLabel: 'Zmiana sceny · Akt I → Akt II (Betlejem)',
+    scriptHint: 'Melodia na zmianę sceny podczas ustawiania dekoracji do drogi Maryi i Józefa.',
+  },
+  {
+    soundId: 'entrance-mary-joseph',
+    sceneLabel: 'Akt II · Droga do Betlejem',
+    scriptHint: 'Maryja i Józef idą wolnym krokiem, Anioł idzie krok za nimi.',
+  },
+  {
+    soundId: 'phone-typing',
+    sceneLabel: 'Akt II · Aplikacje hotelowe',
+    scriptHint: 'Józef cały czas klika w smartfonie — wszystkie hotele zarezerwowane.',
+  },
+  {
+    soundId: 'barn-door-creak',
+    sceneLabel: 'Akt II · Wejście do garażu',
+    scriptHint: 'Maryja wskazuje garaż bez ogrzewania — wchodzą do środka.',
+  },
+  {
+    soundId: 'music-lullaby-continuous',
+    sceneLabel: 'Akt II · Narodziny w żłóbku („Lulajże Jezuniu”)',
+    scriptHint: 'Delikatna melodia kolędy w tle — Maryja tuli zawiniątko i kładzie w żłóbku.',
+  },
+  {
+    soundId: 'baby-cry',
+    sceneLabel: 'Akt II · Płacz małego Jezuska',
+    scriptHint: 'Pierwszy płacz małego Jezuska w żłóbku (po narodzinach).',
+  },
+  {
+    soundId: 'carol-silent-night',
+    sceneLabel: 'Akt II · Cud narodzin („Wśród nocnej ciszy”)',
+    scriptHint: 'Uroczysty motyw kolędowy nad żłóbkiem po narodzinach Dzieciątka.',
+  },
+  {
+    soundId: 'phone-notification',
+    sceneLabel: 'Akt II · Wiadomość Anioła',
+    scriptHint: 'Anioł macha telefonem: „Narodził się! Pisać do wszystkich!”',
+  },
+  {
+    soundId: 'music-transition-cheerful',
+    sceneLabel: 'Zmiana sceny · Akt II → Akt III (Logistyka)',
+    scriptHint: 'Żywa, pogodna melodia na przejście między Aktem II a komediowym Aktem III.',
+  },
+  {
+    soundId: 'phone-ringtone',
+    sceneLabel: 'Akt III · Telefon Króla Jana',
+    scriptHint: 'Głośny, nowoczesny dzwonek telefonu — Król Jan odbiera: „Haloooo!”',
+  },
+  {
+    soundId: 'phone-typing',
+    sceneLabel: 'Akt III · Zamawianie Royal Taxi',
+    scriptHint: 'Józef rozłącza się i klika w telefonie zamawiając taksówkę dla Króla.',
+  },
+  {
+    soundId: 'tada_punchline',
+    sceneLabel: 'Akt III · Kawa z Lidla',
+    scriptHint: 'Maryja: „Dziś sobota, to tylko do Lidla! Józef, nie zrób nam wstydu!”',
+  },
+  {
+    soundId: 'carol-przybiezeli',
+    sceneLabel: 'Zmiana sceny · Akt III → Akt IV („Przybieżeli do Betlejem”)',
+    scriptHint: 'Skoczna kolęda na wyjście Józefa i wejście Pasterzy z grona pedagogicznego.',
+  },
+  {
+    soundId: 'entrance-shepherds',
+    sceneLabel: 'Akt IV · Grono Pedagogiczne',
+    scriptHint: 'Wchodzą Pasterze: Nauczyciel geografii z mapą, Sekretarka i Dyrektor.',
+  },
+  {
+    soundId: 'phone-notification',
+    sceneLabel: 'Akt IV · Powiadomienie z Librusa',
+    scriptHint: 'Dyrektor: „Anioł wyraźnie wysłał powiadomienie na Librusa!”',
+  },
+  {
+    soundId: 'music-pastoral-continuous',
+    sceneLabel: 'Akt IV · Pokłon i dary Nauczycieli (podkład)',
+    scriptHint: 'Spokojna melodia pasterska w tle, gdy Pasterze składają zwolnienie z kartkówek, długopis i globus.',
+  },
+  {
+    soundId: 'altar-bells',
+    sceneLabel: 'Akt IV · Dary Nauczycieli',
+    scriptHint: 'Wieczne zwolnienie z kartkówek, długopis i globus dla Małego Króla.',
+  },
+  {
+    soundId: 'music-caravan-continuous',
+    sceneLabel: 'Zmiana sceny · Akt IV → Akt V (Przyjazd Króla)',
+    scriptHint: 'Dostojny podkład podróży zapowiadający przyjazd Króla Jana.',
+  },
+  {
+    soundId: 'car-arrival',
+    sceneLabel: 'Akt V · Zajeżdża Royal Taxi',
+    scriptHint: 'Słychać dźwięk samochodu — wchodzi Król Jan i Józef z reklamówką Lidla.',
+  },
+  {
+    soundId: 'entrance-kings',
+    sceneLabel: 'Akt V · Powitanie Króla Jana',
+    scriptHint: 'Królewskie wejście dumnego Króla Jana do stajenki.',
+  },
+  {
+    soundId: 'squishy-squeak',
+    sceneLabel: 'Akt V · Gniotek z wazeliną',
+    scriptHint: 'Jezus energicznie kiwa głową na znak, że chce gniotka za kaktusa.',
+  },
+  {
+    soundId: 'clumsy-fall',
+    sceneLabel: 'Akt V · Ucieczka kolegów',
+    scriptHint: 'Koledzy Marian i Jacek nie chcieli się dołożyć do iPhone’a i uciekają.',
+  },
+  {
+    soundId: 'kings_fanfare',
+    sceneLabel: 'Akt V · Dary Króla Jana',
+    scriptHint: 'Kawa 3w1 w saszetkach, przenośna farelka i świeczka o aromacie leśnym.',
+  },
+  {
+    soundId: 'music-heaven-continuous',
+    sceneLabel: 'Akt V · Pożegnanie i przejście do finału',
+    scriptHint: 'Łagodna melodia niebiańska na pożegnanie gości przed wyjściem Anioła w finale.',
+  },
+  {
+    soundId: 'tada_punchline',
+    sceneLabel: 'Finał · Upps, Jasełka!',
+    scriptHint: 'Anioł: „To nie była bajka Disneya, tylko Jasełka! Upps Przepraszam!”',
+  },
+  {
+    soundId: 'carol-god-is-born',
+    sceneLabel: 'Finał · Wyjście aktorów („Bóg się rodzi”)',
+    scriptHint: 'Uroczyste wejście całej obsady na przód sceny do wspólnego finału.',
+  },
+  {
+    soundId: 'carol-gore-gwiazda',
+    sceneLabel: 'Finał · „Gore gwiazda Jezusowi”',
+    scriptHint: 'Wszyscy aktorzy kłaniają się i wspólnie śpiewają kolędę finałową.',
+  },
+  {
+    soundId: 'music-finale-continuous',
+    sceneLabel: 'Koniec · Ukłony i życzenia (podkład)',
+    scriptHint: 'Uroczysta muzyka finałowa w tle podczas ukłonów i składania życzeń.',
+  },
+  {
+    soundId: 'audience-applause',
+    sceneLabel: 'Koniec · Owacje widowni',
+    scriptHint: 'Brawa publiczności na zakończenie przedstawienia.',
+  },
 ];
+
+export const DEFAULT_CUE_IDS: string[] = SCRIPT_CUE_PLAYLIST.map((item) => item.soundId);

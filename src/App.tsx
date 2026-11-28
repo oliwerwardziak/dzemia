@@ -13,9 +13,12 @@ import { ActivePlayback, audioEngine } from './audio/audioEngine';
 import { AudioVisualizer } from './components/AudioVisualizer';
 import { CuePlaylistView } from './components/CuePlaylistView';
 import { DjConsoleView } from './components/DjConsoleView';
+import { SceneTransitionPanel } from './components/SceneTransitionPanel';
 import { SoundPad } from './components/SoundPad';
+import { getCategoryTheme } from './data/categoryColors';
 import {
-  DEFAULT_CUE_IDS,
+  CuePlaylistItem,
+  SCRIPT_CUE_PLAYLIST,
   SOUND_CATEGORIES,
   SOUND_EFFECTS,
   SoundCategoryId,
@@ -36,7 +39,7 @@ interface PlaybackUIState {
 }
 
 const STORAGE_FAV_KEY = 'jaselka-favorites-v1';
-const STORAGE_CUE_KEY = 'jaselka-cue-list-v1';
+const STORAGE_CUE_KEY = 'jaselka-cue-list-v4';
 const STORAGE_THEME_KEY = 'jaselka-theme-v1';
 
 export default function App() {
@@ -59,18 +62,24 @@ export default function App() {
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_FAV_KEY);
-      return saved ? (JSON.parse(saved) as string[]) : ['star-appear', 'angel-choir', 'door-knock', 'midnight-bell'];
+      return saved
+        ? (JSON.parse(saved) as string[])
+        : ['phone-ringtone', 'game-win', 'baby-cry', 'car-arrival', 'carol-gore-gwiazda'];
     } catch {
-      return ['star-appear', 'angel-choir', 'door-knock', 'midnight-bell'];
+      return ['phone-ringtone', 'game-win', 'baby-cry', 'car-arrival', 'carol-gore-gwiazda'];
     }
   });
 
-  const [cueIds, setCueIds] = useState<string[]>(() => {
+  const [cueItems, setCueItems] = useState<CuePlaylistItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_CUE_KEY);
-      return saved ? (JSON.parse(saved) as string[]) : DEFAULT_CUE_IDS;
+      if (saved) {
+        const parsed = JSON.parse(saved) as CuePlaylistItem[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return SCRIPT_CUE_PLAYLIST;
     } catch {
-      return DEFAULT_CUE_IDS;
+      return SCRIPT_CUE_PLAYLIST;
     }
   });
 
@@ -110,11 +119,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_CUE_KEY, JSON.stringify(cueIds));
+      localStorage.setItem(STORAGE_CUE_KEY, JSON.stringify(cueItems));
     } catch {
       // ignore
     }
-  }, [cueIds]);
+  }, [cueItems]);
 
   useEffect(() => {
     audioEngine.setMasterVolume(masterVolume / 100);
@@ -206,29 +215,32 @@ export default function App() {
     );
   }, []);
 
-  const handleAddToCue = useCallback((soundId: string) => {
-    setCueIds((prev) => [...prev, soundId]);
-  }, []);
+  const handleAddToCue = useCallback(
+    (soundId: string, sceneLabel?: string, scriptHint?: string) => {
+      setCueItems((prev) => [...prev, { soundId, sceneLabel, scriptHint }]);
+    },
+    []
+  );
 
   const handlePlayCueAt = useCallback(
     (index: number) => {
-      const targetId = cueIds[index];
-      const sound = targetId ? soundById.get(targetId) : undefined;
+      const target = cueItems[index];
+      const sound = target ? soundById.get(target.soundId) : undefined;
       if (!sound) return;
       handleTriggerSound(sound, Boolean(sound.continuous || loopEnabledIds.has(sound.id)));
-      setCurrentCueIndex(index + 1 < cueIds.length ? index + 1 : 0);
+      setCurrentCueIndex(index + 1 < cueItems.length ? index + 1 : 0);
     },
-    [cueIds, handleTriggerSound, loopEnabledIds, soundById]
+    [cueItems, handleTriggerSound, loopEnabledIds, soundById]
   );
 
   const handleNextCue = useCallback(() => {
-    if (cueIds.length === 0) return;
-    const safeIdx = currentCueIndex < cueIds.length ? currentCueIndex : 0;
+    if (cueItems.length === 0) return;
+    const safeIdx = currentCueIndex < cueItems.length ? currentCueIndex : 0;
     handlePlayCueAt(safeIdx);
-  }, [cueIds.length, currentCueIndex, handlePlayCueAt]);
+  }, [cueItems.length, currentCueIndex, handlePlayCueAt]);
 
   const handleMoveCue = useCallback((index: number, direction: -1 | 1) => {
-    setCueIds((prev) => {
+    setCueItems((prev) => {
       const target = index + direction;
       if (target < 0 || target >= prev.length) return prev;
       const copy = [...prev];
@@ -239,7 +251,7 @@ export default function App() {
   }, []);
 
   const handleRemoveCue = useCallback((index: number) => {
-    setCueIds((prev) => prev.filter((_, i) => i !== index));
+    setCueItems((prev) => prev.filter((_, i) => i !== index));
     setCurrentCueIndex((prev) => (index < prev ? Math.max(0, prev - 1) : prev));
   }, []);
 
@@ -308,11 +320,11 @@ export default function App() {
 
   const cueCountsBySound = useMemo(() => {
     const map = new Map<string, number>();
-    for (const id of cueIds) {
-      map.set(id, (map.get(id) ?? 0) + 1);
+    for (const item of cueItems) {
+      map.set(item.soundId, (map.get(item.soundId) ?? 0) + 1);
     }
     return map;
-  }, [cueIds]);
+  }, [cueItems]);
 
   const filteredSounds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -347,11 +359,14 @@ export default function App() {
 
   const playingSoundIds = useMemo(() => new Set(playbacks.map((p) => p.soundId)), [playbacks]);
 
-  const nextCueSound = useMemo(() => {
-    if (cueIds.length === 0) return null;
-    const idx = currentCueIndex < cueIds.length ? currentCueIndex : 0;
-    return soundById.get(cueIds[idx]) ?? null;
-  }, [cueIds, currentCueIndex, soundById]);
+  const nextCueEntry = useMemo(() => {
+    if (cueItems.length === 0) return null;
+    const idx = currentCueIndex < cueItems.length ? currentCueIndex : 0;
+    const item = cueItems[idx];
+    const sound = item ? soundById.get(item.soundId) : undefined;
+    if (!sound) return null;
+    return { item, sound, index: idx };
+  }, [cueItems, currentCueIndex, soundById]);
 
   const shortcutSounds = useMemo(() => SOUND_EFFECTS.filter((s) => Boolean(s.shortcut)), []);
 
@@ -368,7 +383,7 @@ export default function App() {
               setActiveTab('board');
               setSelectedCategory('all');
             }}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
+            className="font-display text-lg font-bold tracking-tight bg-gradient-to-r from-cyan-500 via-violet-500 to-fuchsia-500 bg-clip-text text-transparent whitespace-nowrap shrink-0"
           >
             Konsola Jasełek
           </a>
@@ -383,7 +398,7 @@ export default function App() {
               }}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors ${
                 activeTab === 'board' && selectedCategory === 'all'
-                  ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-500'
+                  ? 'text-cyan-600 dark:text-cyan-400 border-b-2 border-cyan-500'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
@@ -393,15 +408,15 @@ export default function App() {
               type="button"
               onClick={() => {
                 setActiveTab('board');
-                setSelectedCategory('wejscia');
+                setSelectedCategory('nowoczesne');
               }}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors ${
-                activeTab === 'board' && selectedCategory === 'wejscia'
-                  ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-500'
+                activeTab === 'board' && selectedCategory === 'nowoczesne'
+                  ? 'text-fuchsia-600 dark:text-fuchsia-400 border-b-2 border-fuchsia-500'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
-              Wejścia postaci
+              Telefon i Gry
             </button>
             <button
               type="button"
@@ -411,7 +426,7 @@ export default function App() {
               }}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors ${
                 activeTab === 'board' && selectedCategory === 'muzyka'
-                  ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-500'
+                  ? 'text-emerald-600 dark:text-emerald-400 border-b-2 border-emerald-500'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
@@ -422,7 +437,7 @@ export default function App() {
               onClick={() => setActiveTab('cue')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors ${
                 activeTab === 'cue'
-                  ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-500'
+                  ? 'text-violet-600 dark:text-violet-400 border-b-2 border-violet-500'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
@@ -433,7 +448,7 @@ export default function App() {
               onClick={() => setActiveTab('dj')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors ${
                 activeTab === 'dj'
-                  ? 'text-amber-600 dark:text-amber-400 border-b-2 border-amber-500 font-semibold'
+                  ? 'text-sky-600 dark:text-sky-400 border-b-2 border-sky-500 font-semibold'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
@@ -449,7 +464,7 @@ export default function App() {
               disabled={playbacks.length === 0}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 playbacks.length > 0
-                  ? 'bg-red-600 text-white hover:bg-red-700'
+                  ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white hover:from-rose-700 hover:to-red-700 shadow-sm'
                   : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-700'
               }`}
             >
@@ -459,8 +474,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile sub-navigation row */}
-        <div className="flex md:hidden items-center gap-1 overflow-x-auto border-t border-slate-200 dark:border-slate-800 px-4 py-2 text-xs font-medium">
+        {/* Mobile & Tablet sub-navigation row */}
+        <div className="flex md:hidden items-center gap-1.5 overflow-x-auto border-t border-slate-200 dark:border-slate-800 px-4 py-2 text-xs font-medium">
           <button
             type="button"
             onClick={() => {
@@ -469,7 +484,7 @@ export default function App() {
             }}
             className={`rounded-md px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors ${
               activeTab === 'board' && selectedCategory === 'all'
-                ? 'bg-amber-600 text-white'
+                ? 'bg-cyan-600 text-white'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -479,15 +494,15 @@ export default function App() {
             type="button"
             onClick={() => {
               setActiveTab('board');
-              setSelectedCategory('wejscia');
+              setSelectedCategory('nowoczesne');
             }}
             className={`rounded-md px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors ${
-              activeTab === 'board' && selectedCategory === 'wejscia'
-                ? 'bg-amber-600 text-white'
+              activeTab === 'board' && selectedCategory === 'nowoczesne'
+                ? 'bg-fuchsia-600 text-white'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            Wejścia postaci
+            Telefon i Gry
           </button>
           <button
             type="button"
@@ -497,7 +512,7 @@ export default function App() {
             }}
             className={`rounded-md px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors ${
               activeTab === 'board' && selectedCategory === 'muzyka'
-                ? 'bg-amber-600 text-white'
+                ? 'bg-emerald-600 text-white'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -508,7 +523,7 @@ export default function App() {
             onClick={() => setActiveTab('cue')}
             className={`rounded-md px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors ${
               activeTab === 'cue'
-                ? 'bg-amber-600 text-white'
+                ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -519,7 +534,7 @@ export default function App() {
             onClick={() => setActiveTab('dj')}
             className={`rounded-md px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors ${
               activeTab === 'dj'
-                ? 'bg-amber-600 text-white'
+                ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -530,7 +545,7 @@ export default function App() {
             onClick={() => setActiveTab('favorites')}
             className={`rounded-md px-3 py-1.5 whitespace-nowrap shrink-0 transition-colors ${
               activeTab === 'favorites'
-                ? 'bg-amber-600 text-white'
+                ? 'bg-pink-600 text-white'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -541,8 +556,8 @@ export default function App() {
 
       {/* Main 1440px Console Workspace */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
-        {/* Left Sidebar (272px on desktop) */}
-        <aside className="w-full lg:w-[272px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1420] p-4 sm:p-5 space-y-6">
+        {/* Left Sidebar */}
+        <aside className="w-full lg:w-[244px] xl:w-[260px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1420] p-4 sm:p-5 space-y-6">
           {/* Scene Categories */}
           <div>
             <h2 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">
@@ -557,11 +572,14 @@ export default function App() {
                 }}
                 className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap shrink-0 transition-colors ${
                   activeTab === 'board' && selectedCategory === 'all'
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold'
+                    ? 'bg-gradient-to-r from-cyan-500/15 to-violet-500/15 text-cyan-700 dark:text-cyan-300 font-semibold'
                     : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
                 }`}
               >
-                <span>Wszystkie efekty</span>
+                <span className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-gradient-to-r from-cyan-500 to-fuchsia-500 shrink-0" />
+                  <span>Wszystkie efekty</span>
+                </span>
                 <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
                   {categoryCounts.all}
                 </span>
@@ -569,6 +587,7 @@ export default function App() {
 
               {SOUND_CATEGORIES.map((cat) => {
                 const isSelected = activeTab === 'board' && selectedCategory === cat.id;
+                const theme = getCategoryTheme(cat.id);
                 return (
                   <button
                     key={cat.id}
@@ -579,11 +598,14 @@ export default function App() {
                     }}
                     className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold'
+                        ? theme.sidebarActive
                         : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
                     }`}
                   >
-                    <span className="truncate">{cat.shortLabel}</span>
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className={`h-2 w-2 rounded-full ${theme.dot} shrink-0`} />
+                      <span className="truncate">{cat.shortLabel}</span>
+                    </span>
                     <span className="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
                       {categoryCounts[cat.id]}
                     </span>
@@ -604,7 +626,7 @@ export default function App() {
             <div>
               <div className="mb-1.5 flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
-                  <Volume2 className="h-3.5 w-3.5 text-amber-500" />
+                  <Volume2 className="h-3.5 w-3.5 text-cyan-500" />
                   <span>Głośność główna</span>
                 </span>
                 <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
@@ -618,7 +640,7 @@ export default function App() {
                 value={masterVolume}
                 onChange={(e) => setMasterVolume(Number(e.target.value))}
                 aria-label="Głośność główna"
-                className="w-full accent-amber-500 cursor-pointer"
+                className="w-full accent-cyan-500 cursor-pointer"
               />
             </div>
 
@@ -632,7 +654,9 @@ export default function App() {
                 aria-checked={smoothFadeOut}
                 onClick={() => setSmoothFadeOut((v) => !v)}
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                  smoothFadeOut ? 'bg-amber-600' : 'bg-slate-300 dark:bg-slate-700'
+                  smoothFadeOut
+                    ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500'
+                    : 'bg-slate-300 dark:bg-slate-700'
                 }`}
               >
                 <span
@@ -654,12 +678,12 @@ export default function App() {
               >
                 {darkMode ? (
                   <>
-                    <Moon className="h-3.5 w-3.5" />
+                    <Moon className="h-3.5 w-3.5 text-indigo-400" />
                     <span>Kulisy</span>
                   </>
                 ) : (
                   <>
-                    <Sun className="h-3.5 w-3.5" />
+                    <Sun className="h-3.5 w-3.5 text-sky-500" />
                     <span>Jasny</span>
                   </>
                 )}
@@ -671,7 +695,7 @@ export default function App() {
               onClick={() => setActiveTab('favorites')}
               className={`w-full rounded-md border px-3 py-1.5 text-left text-xs font-medium transition-colors flex items-center justify-between ${
                 activeTab === 'favorites'
-                  ? 'border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  ? 'border-pink-500 bg-pink-500/10 text-pink-700 dark:text-pink-300'
                   : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -684,7 +708,7 @@ export default function App() {
               onClick={() => setActiveTab('shortcuts')}
               className={`w-full rounded-md border px-3 py-1.5 text-left text-xs font-medium transition-colors ${
                 activeTab === 'shortcuts'
-                  ? 'border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  ? 'border-indigo-500 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
                   : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -701,23 +725,28 @@ export default function App() {
                 Kolejka scenariusza
               </span>
               <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                {cueIds.length} scen
+                {cueItems.length} scen
               </span>
             </div>
 
-            {nextCueSound ? (
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#131A26] p-3 space-y-2.5">
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                  Następna scena · {String((currentCueIndex % cueIds.length) + 1).padStart(2, '0')}/{String(cueIds.length).padStart(2, '0')}
+            {nextCueEntry ? (
+              <div className="rounded-lg border border-violet-500/30 bg-gradient-to-br from-violet-50/70 via-white to-fuchsia-50/60 dark:from-violet-950/25 dark:via-[#131A26] dark:to-fuchsia-950/20 p-3 space-y-2">
+                <div className="text-xs text-violet-600 dark:text-violet-400 font-mono tabular-nums font-semibold">
+                  Następna scena · {String((currentCueIndex % cueItems.length) + 1).padStart(2, '0')}/{String(cueItems.length).padStart(2, '0')}
                 </div>
+                {nextCueEntry.item.sceneLabel && (
+                  <div className="text-[11px] font-medium text-fuchsia-600 dark:text-fuchsia-400">
+                    {nextCueEntry.item.sceneLabel}
+                  </div>
+                )}
                 <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
-                  {nextCueSound.title}
+                  {nextCueEntry.sound.title}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pt-0.5">
                   <button
                     type="button"
                     onClick={handleNextCue}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition-colors whitespace-nowrap"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 px-3 py-2 text-xs font-semibold text-white hover:from-violet-700 hover:via-fuchsia-700 hover:to-pink-700 transition-all whitespace-nowrap"
                   >
                     <SkipForward className="h-3.5 w-3.5" />
                     <span>Odtwórz następną</span>
@@ -725,7 +754,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('cue')}
-                    className="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
                     Lista
                   </button>
@@ -735,7 +764,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('cue')}
-                className="w-full rounded-md border border-dashed border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-600 dark:text-slate-400 hover:border-amber-500 hover:text-amber-600 transition-colors"
+                className="w-full rounded-md border border-dashed border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-600 dark:text-slate-400 hover:border-violet-500 hover:text-violet-600 transition-colors"
               >
                 Brak scen w kolejce — otwórz listę
               </button>
@@ -744,7 +773,7 @@ export default function App() {
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex-1 p-4 sm:p-6 space-y-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 space-y-6">
           {/* Active Output Monitor & Search Toolbar */}
           <div className="flex flex-col gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A26] p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-1 flex-wrap items-center gap-2.5">
@@ -760,8 +789,8 @@ export default function App() {
                       setActiveTab('board');
                     }
                   }}
-                  placeholder="Szukaj efektu (np. wejście diabła, anioł, muzyka, 14)..."
-                  className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] py-2 pl-9 pr-8 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none"
+                  placeholder="Szukaj efektu (np. telefon, pimkanie, płacz, taksówka, 48)..."
+                  className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] py-2 pl-9 pr-8 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -781,7 +810,7 @@ export default function App() {
                 aria-pressed={onlyLoopable}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                   onlyLoopable
-                    ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B0F17] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
@@ -793,7 +822,7 @@ export default function App() {
             <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
               <div className="text-right text-xs">
                 {playbacks.length > 0 ? (
-                  <div className="font-medium text-amber-600 dark:text-amber-400">
+                  <div className="font-medium text-cyan-600 dark:text-cyan-400">
                     Aktywne: <span className="font-mono tabular-nums">{playbacks.length}</span>
                     {playbacks[0] ? ` · #${String(playbacks[0].number).padStart(2, '0')}` : ''}
                   </div>
@@ -807,8 +836,8 @@ export default function App() {
 
           {/* Active Now Strip (only shown while sounds are playing) */}
           {playbacks.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/20 px-4 py-2.5 text-xs">
-              <span className="font-semibold text-amber-800 dark:text-amber-300">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-violet-500/40 bg-gradient-to-r from-cyan-50/70 via-violet-50/70 to-fuchsia-50/70 dark:from-cyan-950/25 dark:via-violet-950/25 dark:to-fuchsia-950/25 px-4 py-2.5 text-xs">
+              <span className="font-semibold text-violet-800 dark:text-violet-300">
                 Teraz gra (kliknij aby zatrzymać):
               </span>
               {playbacks.map((p) => {
@@ -818,14 +847,16 @@ export default function App() {
                 const timeLabel = p.loop
                   ? `${mins}:${String(secs).padStart(2, '0')} · ciągła`
                   : `${elapsedSec.toFixed(1)}s`;
+                const sObj = soundById.get(p.soundId);
+                const chipTheme = sObj ? getCategoryTheme(sObj.category) : null;
                 return (
                   <button
                     key={p.instanceId}
                     type="button"
                     onClick={() => handleStopSound(p.soundId)}
-                    className="inline-flex items-center gap-2 rounded border border-amber-500/40 bg-white dark:bg-[#131A26] px-2.5 py-1 font-medium text-slate-800 dark:text-slate-200 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                    className="inline-flex items-center gap-2 rounded border border-violet-500/35 bg-white dark:bg-[#131A26] px-2.5 py-1.5 font-medium text-slate-800 dark:text-slate-200 hover:border-rose-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
                   >
-                    <span className="font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                    <span className={`font-mono tabular-nums font-semibold ${chipTheme?.textAccent ?? 'text-cyan-500'}`}>
                       #{String(p.number).padStart(2, '0')}
                     </span>
                     <span className="max-w-[210px] truncate">{p.title}</span>
@@ -844,7 +875,7 @@ export default function App() {
             <DjConsoleView />
           ) : activeTab === 'cue' ? (
             <CuePlaylistView
-              cueIds={cueIds}
+              cueItems={cueItems}
               currentCueIndex={currentCueIndex}
               playingSoundIds={playingSoundIds}
               onPlayCueAt={handlePlayCueAt}
@@ -853,11 +884,11 @@ export default function App() {
               onMoveCue={handleMoveCue}
               onRemoveCue={handleRemoveCue}
               onClearCues={() => {
-                setCueIds([]);
+                setCueItems([]);
                 setCurrentCueIndex(0);
               }}
               onResetDefaultCues={() => {
-                setCueIds(DEFAULT_CUE_IDS);
+                setCueItems(SCRIPT_CUE_PLAYLIST);
                 setCurrentCueIndex(0);
               }}
               onBackToBoard={() => setActiveTab('board')}
@@ -907,7 +938,7 @@ export default function App() {
                           </span>
                           {s.title}
                         </dt>
-                        <dd className="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+                        <dd className="font-mono text-xs font-semibold text-fuchsia-600 dark:text-fuchsia-400 shrink-0">
                           [{s.shortcut}]
                         </dd>
                       </div>
@@ -932,7 +963,7 @@ export default function App() {
                     {activeTab === 'favorites'
                       ? 'Wybrane dźwięki oznaczone gwiazdką do szybkiego dostępu.'
                       : selectedCategory === 'all'
-                        ? 'Efekty jednorazowe, wejścia postaci oraz muzyki ciągłe w tle (puszczasz i sam zatrzymujesz).'
+                        ? 'Efekty jednorazowe, dźwięki telefonu i gier, płaczący Jezus oraz muzyki ciągłe w tle.'
                         : SOUND_CATEGORIES.find((c) => c.id === selectedCategory)?.description}
                   </p>
                 </div>
@@ -962,13 +993,13 @@ export default function App() {
                       setSelectedCategory('all');
                       setActiveTab('board');
                     }}
-                    className="mt-4 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 transition-colors"
+                    className="mt-4 rounded-lg bg-gradient-to-r from-cyan-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white hover:from-cyan-700 hover:to-violet-700 transition-all"
                   >
                     Pokaż wszystkie ({SOUND_EFFECTS.length})
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 2xl:grid-cols-3">
                   {filteredSounds.map((sound) => {
                     const active = playingMap.get(sound.id);
                     const elapsedSec = active ? Math.max(0, (nowMs - active.startedAt) / 1000) : 0;
@@ -996,6 +1027,17 @@ export default function App() {
             </section>
           )}
         </main>
+
+        {/* Right Sidebar: Scene-change music suggestions */}
+        {activeTab !== 'dj' && (
+          <SceneTransitionPanel
+            currentCue={nextCueEntry}
+            playingSoundIds={playingSoundIds}
+            onPlayTransitionMusic={(sound) => handleTriggerSound(sound, true)}
+            onStopSound={handleStopSound}
+            onAddToCue={handleAddToCue}
+          />
+        )}
       </div>
     </div>
   );
